@@ -31,17 +31,17 @@ nav{margin:8px 0 17px}nav button{flex:1}nav button:nth-child(2){color:var(--mint
 .breeze .rotor{color:inherit;margin:0;width:25px;height:25px}
 .trails{display:grid;gap:4px;width:34px;overflow:hidden}
 .trails i{height:2px;border-radius:4px;background:currentColor;opacity:.24}
-.live .trails i,.inferred .trails i{opacity:1;background:linear-gradient(90deg,transparent,currentColor 54%,transparent);animation:stream 1.15s linear infinite}
+.live .trails i,.inferred .trails i{opacity:1;background:linear-gradient(90deg,transparent,currentColor 54%,transparent);animation:stream var(--flow,1.15s) linear infinite}
 .trails i:nth-child(2){animation-delay:-.51s}.trails i:last-child{animation-delay:-.22s}
 .live .dial:before{animation:pulse 3s ease-in-out infinite}
 .live .dial{box-shadow:inset 0 0 20px -10px var(--tone)}
-.inferred .breeze .rotor,.slow{animation-duration:6s!important}
-.inferred .trails i{animation-duration:2.5s;opacity:.64}
+.inferred .breeze .rotor,.slow{animation-duration:var(--spin,6s)!important}
+.inferred .trails i{animation-duration:var(--flow,2.5s);opacity:.64}
 @keyframes stream{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
  .rotor{width:26px;height:26px;display:inline-block;position:relative;vertical-align:middle;margin-right:9px;color:var(--mint);border-radius:50%;background:radial-gradient(circle,currentColor 0 11%,transparent 12%)}
 .rotor i{position:absolute;background:currentColor;width:44%;height:34%;top:12%;left:49%;border-radius:80% 45% 88% 14%;transform-origin:2% 112%}
 .rotor i:nth-child(2){transform:rotate(90deg)}.rotor i:nth-child(3){transform:rotate(180deg)}.rotor i:nth-child(4){transform:rotate(270deg)}
-.spinning{animation:rotate 3.2s linear infinite}
+.spinning{animation:rotate var(--spin,3.2s) linear infinite}
 @keyframes rotate{to{transform:rotate(360deg)}}
 .insight{color:var(--tone);font-size:12px;text-align:center;min-height:17px}
 @keyframes pulse{50%{opacity:.62}}@keyframes flow{0%,100%{transform:translateY(-3px) skewX(-19deg);opacity:.2}50%{transform:translateY(3px) skewX(-19deg);opacity:1}}
@@ -122,6 +122,11 @@ class ClimaSmart extends HTMLElement {
   const theme=this.conf?.theme;
   const dark=theme==='dark'||(theme!=='light'&&(this.h.themes?.darkMode??this.scheme?.matches??true));
   const motion=this.conf?.animate!==false;
+  const speed=z=>{
+   const name=states[z.attributes.split]?.attributes.fan_mode??z.attributes.fan_mode;
+   const rank={mute:1,quiet:1,silent:1,low:2,midlow:3,mediumlow:3,medium:4,middle:4,midhigh:5,mediumhigh:5,high:6,strong:7,turbo:7};
+   return {name,level:rank[String(name).toLowerCase().replace(/[^a-z]/g,'')]||0};
+  };
   const activity=z=>{
    const split=states[z.attributes.split];
    if(!valid(z)||!valid(split)||split.state==='off')return 'off';
@@ -130,7 +135,7 @@ class ClimaSmart extends HTMLElement {
    if(!action||action==='unknown')return 'inferred';
    return 'idle';
   };
-  const key=JSON.stringify([dark,motion,zones.map(z=>{const a=z.attributes;return [a,z.state,activity(z),states[a.split]?.state,states[a.profile_entity]?.state,states[a.target_entity]?.state]}),extra.map(s=>[s.entity_id,s.state,s.attributes.friendly_name])]);
+  const key=JSON.stringify([dark,motion,zones.map(z=>{const a=z.attributes;return [a,z.state,activity(z),speed(z),states[a.split]?.state,states[a.profile_entity]?.state,states[a.target_entity]?.state]}),extra.map(s=>[s.entity_id,s.state,s.attributes.friendly_name])]);
   if(key===this.key)return;
   this.key=key;this.count=zones.length;
   const root=this.shadowRoot,open=root.querySelector('details')?.open;
@@ -153,7 +158,7 @@ class ClimaSmart extends HTMLElement {
   const active=zones.filter(z=>online(z)&&states[z.attributes.split].state!=='off').length;
   el(top,'p',zones.length+' zone · '+active+' accese · '+zones.filter(z=>!online(z)).length+' non disponibili');
   const main=el(card,'main'),eligible=zones.filter(local);
-  el(main,'small','Comandi collettivi · '+eligible.length+' zone locali abilitate su '+zones.length);
+  el(main,'small','Comandi collettivi · '+eligible.length+(eligible.length===1?' zona locale abilitata su ':' zone locali abilitate su ')+zones.length);
   const nav=el(main,'nav');
   for(const [name,opt] of [['Auto','Automatica'],['Eco','Eco'],['Spegni','Spento']]){
    button(nav,name,()=>{
@@ -170,9 +175,15 @@ class ClimaSmart extends HTMLElement {
    const box=el(grid,'article'),head=row(box);
    el(head,'h3',a.room);el(head,'span',label[mode]||mode,'tag '+(mode==='heat'||mode==='cool'?mode:''));
    const meta=row(box);el(meta,'span',a.enabled?a.owner:(a.owner||'')+' · Monitor','tag'+(vmc?' vmc':''));
-   el(meta,'small',a.group||'Singolo');
+   el(meta,'small',a.group||'Senza gruppo');
    const status=activity(z),live=status==='live';
    box.className=(mode==='heat'?'hot':mode==='cool'?'cold':'')+' '+status;
+   const {name,level}=speed(z);
+   if(level){
+    const sec=(5.4-level*.6)*(live?1:1.55);
+    box.style.setProperty?.('--spin',sec.toFixed(2)+'s');
+    box.style.setProperty?.('--flow',(sec*.43).toFixed(2)+'s');
+   }
    const dial=el(box,'div',null,'dial');
    const angle=n=>Math.max(0,Math.min(280,(Number(n)-16)*20));
    if(dial.style.setProperty){
@@ -190,10 +201,14 @@ class ClimaSmart extends HTMLElement {
    el(core,'span','Ambiente','cap');
    el(core,'b',fmt(a.temperature)+' °C');
    el(core,'small','UR '+fmt(a.humidity)+' %');
+   const equipment=row(box);
+   el(equipment,'small','Ventola · '+(online(z)&&name?name:'—'));
+   el(equipment,'small','Compressore · '+(!online(z)?'—':a.compressor==='on'?'in marcia':a.compressor==='off'?'fermo':'n.d.'));
    const facts=[];
    if(!online(z))facts.push('In attesa di dati');
    else{
-    if(status==='inferred')facts.push('Attività non confermata');
+    if(status==='inferred'&&a.compressor!=='on')facts.push('Attività non confermata');
+    if(live)facts.push(({heating:'Riscaldamento',cooling:'Raffrescamento',drying:'Deumidificazione',fan:'Ventilazione',fan_only:'Ventilazione'})[device.attributes.hvac_action??a.hvac_action]||'Attività dichiarata');
     if(status==='idle')facts.push('In attesa');
     if(a.away_eco||a.profile==='Eco'&&!vmc)facts.push('Eco'+(a.away_eco?' · assenza':''));
     if(a.early)facts.push('Anticipo attivo');
@@ -203,6 +218,13 @@ class ClimaSmart extends HTMLElement {
     else if(!facts.length)facts.push(a.hvac_action==='idle'?'In attesa':live?'In funzione':a.samples>=3?'Modello termico pronto':'Monitoraggio');
    }
    el(box,'div',facts.join(' · '),'insight');
+   if(a.outdoor!=null||a.forecast!=null||a.drift_per_hour!=null){
+    const weather=[];
+    if(a.outdoor!=null)weather.push('Esterno '+fmt(a.outdoor)+' °C');
+    if(a.forecast!=null)weather.push('Previsti '+fmt(a.forecast)+' °C');
+    if(a.drift_per_hour!=null)weather.push('A riposo '+(a.drift_per_hour>0?'+':'')+fmt(a.drift_per_hour)+' °C/h');
+    el(box,'small',weather.join(' · '));
+   }
    const num=states[a.target_entity],profile=states[a.profile_entity],value=Number(num?.state);
    const adjust=row(box);el(adjust,'small',vmc?'Obiettivo VMC':'Obiettivo');
    const group=el(adjust,'div',null,'adjust');

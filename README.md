@@ -47,3 +47,6 @@ exclude:
 ## Verifica
 
 Esegui `node tests/card.test.cjs` e `node tests/theme.test.cjs` per simulare sei zone. Il test grafico facoltativo `python tests/card_test.py` richiede Playwright e Chromium. La verifica su Home Assistant reale resta da effettuare.
+
+## Telemetria · 1.2.0
+Con Clima Smart 0.5.0 la card visualizza anche la temperatura esterna, la previsione oraria e la variazione passiva stimata in °C/h, se disponibili. La velocità grafica segue il livello impostato da Mute a Strong, senza pretendere di misurare i giri reali. Con Auto la velocità è indicativa. Il dato del compressore richiede un sensore binario dedicato associato nelle opzioni della zona. In assenza del sensore compare «n.d.» anche quando è noto lo stato di riscaldamento. La voce «Senza gruppo» indica che non è stato registrato un gruppo esterno.

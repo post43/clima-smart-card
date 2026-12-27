@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict');
 class Element {
- constructor(tag){this.tag=tag;this.children=[];this.style={}}
+ constructor(tag){this.tag=tag;this.children=[];this.style={setProperty(k,v){this[k]=v}}}
  attachShadow(){return this.shadowRoot=new Element("shadow")}
  append(x){this.children.push(x)}
  replaceChildren(){this.children=[]}
@@ -34,6 +34,15 @@ for(const tag of ['clima-smart-card','clima-smart']){
  for(const [action,n] of [['idle',0],['heating',2],['off',0],['cooling',2],['fan',2]]){
   states['climate.x'].attributes.hvac_action=action;card.hass=hass;assert.equal(fans(),n);
  }
+ const durations=[];
+ for(const fan of ['Mute','Low','Mid-low','Medium','Mid-high','High','Strong']){
+  states['climate.x'].attributes.fan_mode=fan;card.hass=hass;
+  durations.push(parseFloat(card.shadowRoot.querySelector('article').style['--spin']));
+ }
+ assert(durations.every((v,i)=>!i||v<durations[i-1]));
+ assert(card.shadowRoot.all('small').some(e=>e.textContent==='Compressore · n.d.'));
+ states['sensor.z'].attributes.compressor='on';card.hass=hass;
+ assert(card.shadowRoot.all('small').some(e=>e.textContent==='Compressore · in marcia'));
  for(const state of ['off','unavailable']){states['climate.x'].state=state;card.hass=hass;assert.equal(fans(),0)}
 }
 console.log("OK: editor, tre temi, animazioni, fallback e alias");
