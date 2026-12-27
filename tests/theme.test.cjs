@@ -21,7 +21,7 @@ for(const tag of ['clima-smart-card','clima-smart']){
  edit.themeInput.value='light';edit.motionInput.checked=false;edit.motionInput.onchange();
  assert.equal(edit.event.type,'config-changed');
  assert.deepEqual(edit.event.detail.config,{type:'custom:'+tag,exclude:['climate.x'],animate:false,theme:'light'});
- const states={'sensor.z':{entity_id:'sensor.z',attributes:{clima_smart:true,split:'climate.x',room:'A',owner:'Clima Smart'},state:'ok'},'climate.x':{entity_id:'climate.x',attributes:{},state:'heat'}};
+ const states={'sensor.z':{entity_id:'sensor.z',attributes:{clima_smart:true,split:'climate.x',room:'A',temperature:18,goal:21,owner:'Clima Smart'},state:'ok'},'climate.x':{entity_id:'climate.x',attributes:{},state:'heat'}};
  const hass={themes:{darkMode:true},states};
  card.setConfig(edit.cfg);card.hass=hass;
  const css=t=>card.shadowRoot.querySelector(t).className;
@@ -43,6 +43,15 @@ for(const tag of ['clima-smart-card','clima-smart']){
  assert(card.shadowRoot.all('small').some(e=>e.textContent==='Compressore · n.d.'));
  states['sensor.z'].attributes.compressor='on';card.hass=hass;
  assert(card.shadowRoot.all('small').some(e=>e.textContent==='Compressore · in marcia'));
+ delete states['climate.x'].attributes.hvac_action;
+ const a=states['sensor.z'].attributes;
+ Object.assign(a,{current:'heat',activity_source:'estimate',activity_reason:'Andamento termico',compressor:null});
+ for(const [code,label,n] of [['heating','Riscaldamento stimato',2],['holding','Mantenimento stimato',0],['reached','Temperatura raggiunta',0],['idle','In attesa',0],['fan','Ventilazione stimata',2]]){
+  a.activity=code;card.hass=hass;
+  assert.equal(fans(),n);
+  assert(card.shadowRoot.all('div').some(e=>e.textContent?.includes(label)));
+ }
+ states['climate.x'].attributes.hvac_action='idle';a.activity='heating';card.hass=hass;assert.equal(fans(),0);
  for(const state of ['off','unavailable']){states['climate.x'].state=state;card.hass=hass;assert.equal(fans(),0)}
 }
 console.log("OK: editor, tre temi, animazioni, fallback e alias");

@@ -2,6 +2,10 @@
 
 Scheda Lovelace per [Clima Smart](https://github.com/post43/ha-clima-smart) dalla 0.4.0. Si aggiorna separatamente dall'integrazione. La regolazione, l'apprendimento e la priorità VMC rimangono nel componente Home Assistant.
 
+## Attività per zona · 1.3.0
+
+Con Clima Smart 0.6.0 tocca la riga di attività per leggere il motivo, il setpoint effettivo, la tendenza e la potenza dedicata se disponibili. Le stime sono indicate esplicitamente. La priorità va allo stato dichiarato dallo split. Con le versioni precedenti la card usa una stima semplificata basata sullo scarto dal setpoint. Le animazioni restano ferme in attesa, in mantenimento, a temperatura raggiunta o senza dati sufficienti. Il compressore richiede un sensore dedicato.
+
 ## Installazione con HACS
 
 [Apri in HACS](https://my.home-assistant.io/redirect/hacs_repository/?owner=post43&repository=clima-smart-card&category=plugin)
@@ -34,7 +38,7 @@ Per forzare un tema usa `light` o `dark`. Per disattivare il movimento imposta `
 
 ## Utilizzo
 
-Tutte le zone configurate appaiono automaticamente. Il quadrante mostra la temperatura e il punto bianco indica il setpoint. Le ventole e i flussi si animano durante l’attività, con un ritmo più lento e la dicitura “Attività non confermata” quando lo split è acceso ma manca hvac_action. A riposo, da spento o se non disponibile, la zona resta ferma. La preferenza di sistema per il movimento ridotto prevale. I suggerimenti appaiono quando il modello ha dati sufficienti. Auto, Eco e Spegni chiedono conferma ed escludono le zone VMC, in sola lettura o non disponibili. Con la VMC attiva i pulsanti del setpoint agiscono tramite l'integrazione quando l'inoltro è abilitato.
+Tutte le zone configurate appaiono automaticamente. Il quadrante mostra la temperatura e il punto bianco indica il setpoint. Le ventole e i flussi si animano durante l’attività, con un ritmo più lento quando è stimata. A riposo, da spento o se non disponibile, la zona resta ferma. La preferenza di sistema per il movimento ridotto prevale. I suggerimenti appaiono quando il modello ha dati sufficienti. Auto, Eco e Spegni chiedono conferma ed escludono le zone VMC, in sola lettura o non disponibili. Con la VMC attiva i pulsanti del setpoint agiscono tramite l'integrazione quando l'inoltro è abilitato.
 
 Per nascondere eventuali termostati dall'elenco delle entità ancora da associare puoi usare la proprietà facoltativa `exclude`.
 

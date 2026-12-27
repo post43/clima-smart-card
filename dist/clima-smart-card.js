@@ -127,15 +127,30 @@ class ClimaSmart extends HTMLElement {
    const rank={mute:1,quiet:1,silent:1,low:2,midlow:3,mediumlow:3,medium:4,middle:4,midhigh:5,mediumhigh:5,high:6,strong:7,turbo:7};
    return {name,level:rank[String(name).toLowerCase().replace(/[^a-z]/g,'')]||0};
   };
-  const activity=z=>{
-   const split=states[z.attributes.split];
-   if(!valid(z)||!valid(split)||split.state==='off')return 'off';
-   const action=split.attributes.hvac_action??z.attributes.hvac_action;
-   if(['heating','cooling','drying','fan','fan_only','defrosting'].includes(action))return 'live';
-   if(!action||action==='unknown')return 'inferred';
-   return 'idle';
+  const actions={heating:'Riscaldamento',cooling:'Raffrescamento',drying:'Deumidificazione',fan:'Ventilazione',fan_only:'Ventilazione',defrosting:'Sbrinamento',preheating:'Preriscaldamento',idle:'In attesa',holding:'Mantenimento',reached:'Temperatura raggiunta',off:'Spento',unknown:'In attesa di dati'};
+  const moving=['heating','cooling','drying','fan','fan_only','defrosting','preheating'];
+  const describe=z=>{
+   const a=z.attributes,d=states[a.split];
+   if(!valid(z)||!valid(d))return ['unknown','unknown'];
+   if(d.state==='off')return ['off','device'];
+   const action=d.attributes.hvac_action??a.hvac_action;
+   if(action&&action!=='unknown'&&Object.hasOwn(actions,action))return [action,'device'];
+   if(a.activity&&a.current===d.state)return [a.activity,a.activity_source];
+   if(d.state==='fan_only'||d.state==='dry')return [d.state==='dry'?'drying':'fan','estimate'];
+   const target=d.attributes.temperature??a.goal;
+   if(a.temperature==null||target==null||!['heat','cool','auto'].includes(d.state))return ['unknown','unknown'];
+   const gap=target-a.temperature;
+   if(Math.abs(gap)<=.3)return ['reached','estimate'];
+   if(a.compressor==='off')return ['idle','estimate'];
+   if(gap>=.8&&d.state!=='cool')return ['heating','estimate'];
+   if(gap<=-.8&&d.state!=='heat')return ['cooling','estimate'];
+   return ['idle','estimate'];
   };
-  const key=JSON.stringify([dark,motion,zones.map(z=>{const a=z.attributes;return [a,z.state,activity(z),speed(z),states[a.split]?.state,states[a.profile_entity]?.state,states[a.target_entity]?.state]}),extra.map(s=>[s.entity_id,s.state,s.attributes.friendly_name])]);
+  const activity=z=>{
+   const [action,source]=describe(z);
+   return moving.includes(action)?(source==='device'?'live':'inferred'):'idle';
+  };
+  const key=JSON.stringify([dark,motion,zones.map(z=>{const a=z.attributes;return [a,z.state,describe(z),speed(z),states[a.split]?.state,states[a.profile_entity]?.state,states[a.target_entity]?.state]}),extra.map(s=>[s.entity_id,s.state,s.attributes.friendly_name])]);
   if(key===this.key)return;
   this.key=key;this.count=zones.length;
   const root=this.shadowRoot,open=root.querySelector('details')?.open;
@@ -177,7 +192,9 @@ class ClimaSmart extends HTMLElement {
    const meta=row(box);el(meta,'span',a.enabled?a.owner:(a.owner||'')+' · Monitor','tag'+(vmc?' vmc':''));
    el(meta,'small',a.group||'Senza gruppo');
    const status=activity(z),live=status==='live';
-   box.className=(mode==='heat'?'hot':mode==='cool'?'cold':'')+' '+status;
+   const [operation,source]=describe(z);
+   const tone=operation==='heating'?'hot':operation==='cooling'?'cold':mode==='heat'?'hot':mode==='cool'?'cold':'';
+   box.className=tone+' '+status;
    const {name,level}=speed(z);
    if(level){
     const sec=(5.4-level*.6)*(live?1:1.55);
@@ -207,17 +224,31 @@ class ClimaSmart extends HTMLElement {
    const facts=[];
    if(!online(z))facts.push('In attesa di dati');
    else{
-    if(status==='inferred'&&a.compressor!=='on')facts.push('Attività non confermata');
-    if(live)facts.push(({heating:'Riscaldamento',cooling:'Raffrescamento',drying:'Deumidificazione',fan:'Ventilazione',fan_only:'Ventilazione'})[device.attributes.hvac_action??a.hvac_action]||'Attività dichiarata');
-    if(status==='idle')facts.push('In attesa');
+    const suffix=source==='estimate'?(['fan','fan_only','drying'].includes(operation)?' stimata':operation==='reached'?'':operation==='idle'?' · stima':' stimato'):'';
+    facts.push((actions[operation]||actions.unknown)+suffix);
     if(a.away_eco||a.profile==='Eco'&&!vmc)facts.push('Eco'+(a.away_eco?' · assenza':''));
     if(a.early)facts.push('Anticipo attivo');
     if(a.starts_in!=null)facts.push('Fascia tra '+a.starts_in+' min');
-    if(a.eta>0&&!vmc&&(live||status==='inferred'||a.early))facts.push('Obiettivo in circa '+a.eta+' min');
+    if(a.eta>0&&!vmc&&['heating','cooling'].includes(operation))facts.push('Obiettivo in circa '+a.eta+' min');
     else if(a.samples<3&&a.samples!=null)facts.push('Apprendimento '+a.samples+'/3');
     else if(!facts.length)facts.push(a.hvac_action==='idle'?'In attesa':live?'In funzione':a.samples>=3?'Modello termico pronto':'Monitoraggio');
    }
-   el(box,'div',facts.join(' · '),'insight');
+   const insight=el(box,'div',facts.join(' · '),'insight');
+   if(online(z)&&a.activity_reason&&a.activity===operation&&a.current===mode){
+    const reason=[a.activity_reason];
+    if(a.split_target!=null)reason.push('Setpoint split '+fmt(a.split_target)+' °C');
+    if(a.trend_c_per_hour!=null)reason.push('Tendenza '+fmt(a.trend_c_per_hour)+' °C/h');
+    if(a.split_power!=null)reason.push('Split '+fmt(a.split_power)+' W');
+    insight.title=reason.join(' · ');
+    insight.tabIndex=0;
+    insight.setAttribute('role','button');
+    insight.setAttribute('aria-label',facts.join(' · ')+'. '+insight.title);
+    const explanation=el(box,'small',insight.title);
+    explanation.hidden=true;
+    insight.style.cursor='pointer';
+    insight.onclick=()=>{explanation.hidden=!explanation.hidden};
+    insight.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();insight.onclick()}};
+   }
    if(a.outdoor!=null||a.forecast!=null||a.drift_per_hour!=null){
     const weather=[];
     if(a.outdoor!=null)weather.push('Esterno '+fmt(a.outdoor)+' °C');
