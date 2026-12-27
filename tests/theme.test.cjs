@@ -46,11 +46,15 @@ for(const tag of ['clima-smart-card','clima-smart']){
  delete states['climate.x'].attributes.hvac_action;
  const a=states['sensor.z'].attributes;
  Object.assign(a,{current:'heat',activity_source:'estimate',activity_reason:'Andamento termico',compressor:null});
- for(const [code,label,n] of [['heating','Riscaldamento stimato',2],['holding','Mantenimento stimato',0],['reached','Temperatura raggiunta',0],['idle','In attesa',0],['fan','Ventilazione stimata',2]]){
+ for(const [code,label,n] of [['heating','Riscaldamento stimato',2],['holding','Mantenimento stimato',2],['reached','Temperatura raggiunta',2],['idle','In attesa',2],['fan','Ventilazione stimata',2]]){
   a.activity=code;card.hass=hass;
   assert.equal(fans(),n);
   assert(card.shadowRoot.all('div').some(e=>e.textContent?.includes(label)));
  }
+ card.setConfig({theme:'dark',show_estimate:false});
+ assert.equal(fans(),2);
+ assert(!card.shadowRoot.all('div').some(e=>e.textContent?.includes('stimata')));
+ assert(card.shadowRoot.all('div').some(e=>e.textContent==='Acceso'));
  states['climate.x'].attributes.hvac_action='idle';a.activity='heating';card.hass=hass;assert.equal(fans(),0);
  for(const state of ['off','unavailable']){states['climate.x'].state=state;card.hass=hass;assert.equal(fans(),0)}
 }
