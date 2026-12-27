@@ -19,9 +19,22 @@ title: Climatizzazione sede
 
 Le plance esistenti con `type: custom:clima-smart` continuano a funzionare. Per le nuove plance usa il nome completo.
 
+## Tema e movimento · 1.1.0
+
+Nella plancia apri **Modifica scheda**. Scegli **Automatico**, **Scuro** o **Chiaro** nel campo Tema e imposta **Anima ventole e flussi**. Salva per applicare le preferenze a quella scheda. Automatico segue Home Assistant e, in assenza del dato, il tema del dispositivo.
+
+```yaml
+type: custom:clima-smart-card
+title: Climatizzazione sede
+theme: auto
+animate: true
+```
+
+Per forzare un tema usa `light` o `dark`. Per disattivare il movimento imposta `animate: false`. Dopo l'aggiornamento HACS ricarica la pagina e controlla che non sia ancora caricata anche la risorsa della vecchia integrazione.
+
 ## Utilizzo
 
-Tutte le zone configurate appaiono automaticamente. Il quadrante mostra la temperatura e il punto bianco indica il setpoint. Ventola e flussi si animano quando il dispositivo comunica attività. I suggerimenti appaiono quando il modello ha dati sufficienti. Auto, Eco e Spegni chiedono conferma ed escludono le zone VMC, in sola lettura o non disponibili. Con la VMC attiva i pulsanti del setpoint agiscono tramite l'integrazione quando l'inoltro è abilitato.
+Tutte le zone configurate appaiono automaticamente. Il quadrante mostra la temperatura e il punto bianco indica il setpoint. Le ventole e i flussi si animano durante l’attività, con un ritmo più lento e la dicitura “Attività non confermata” quando lo split è acceso ma manca hvac_action. A riposo, da spento o se non disponibile, la zona resta ferma. La preferenza di sistema per il movimento ridotto prevale. I suggerimenti appaiono quando il modello ha dati sufficienti. Auto, Eco e Spegni chiedono conferma ed escludono le zone VMC, in sola lettura o non disponibili. Con la VMC attiva i pulsanti del setpoint agiscono tramite l'integrazione quando l'inoltro è abilitato.
 
 Per nascondere eventuali termostati dall'elenco delle entità ancora da associare puoi usare la proprietà facoltativa `exclude`.
 
@@ -33,4 +46,4 @@ exclude:
 
 ## Verifica
 
-Esegui `node tests/card.test.cjs` per simulare sei zone. Il test grafico facoltativo `python tests/card_test.py` richiede Playwright e Chromium. La verifica su Home Assistant reale resta da effettuare.
+Esegui `node tests/card.test.cjs` e `node tests/theme.test.cjs` per simulare sei zone. Il test grafico facoltativo `python tests/card_test.py` richiede Playwright e Chromium. La verifica su Home Assistant reale resta da effettuare.
