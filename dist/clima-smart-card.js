@@ -109,7 +109,7 @@ class ClimaSmart extends HTMLElement {
   try{
    if(domain==='select')await this.h.callService('select','select_option',{entity_id:ids,option:value});
    else await this.h.callService('number','set_value',{entity_id:ids,value});
-   this.msg='Richiesta inviata · '+ids.length+' '+(ids.length===1?'zona':'zone')+'. Verifica lo stato dopo la regolazione.';
+   this.msg=(domain==='select'?'Profilo richiesto · '+value:'Obiettivo richiesto · '+value+' °C')+' · '+ids.length+' '+(ids.length===1?'zona':'zone');
   }catch(e){this.msg='Comando non completato · '+(e.message||String(e))}
   finally{this.busy=false;this.key=null;this.render()}
  }
@@ -267,16 +267,29 @@ class ClimaSmart extends HTMLElement {
     button(box,'Applica abitudine · '+fmt(a.suggestion)+' °C',()=>this.send('number',[a.target_entity],a.suggestion));
    }
    if(local(z)){
+    el(box,'small','Profilo di regolazione');
     const controls=row(box),select=el(controls,'select');select.setAttribute('aria-label','Profilo '+a.room);select.disabled=!!this.busy;
     for(const opt of profile.attributes.options||[]){
      const o=el(select,'option',opt);o.selected=profile.state===opt;
      const req={Caldo:'heat',Freddo:'cool',Spento:'off'}[opt];o.disabled=!!req&&!device.attributes.hvac_modes?.includes(req);
     }
     select.onchange=()=>this.send('select',[a.profile_entity],select.value);
-    if(device.attributes.hvac_modes?.includes('off'))button(controls,'Spegni',()=>this.send('select',[a.profile_entity],'Spento'),profile.state==='Spento');
+    if(device.attributes.hvac_modes?.includes('off'))button(controls,profile.state==='Spento'&&mode!=='off'?(z.state.startsWith('Attesa conferma spegnimento')?'Arresto…':'Riprova stop'):'Spegni',()=>this.send('select',[a.profile_entity],'Spento'),profile.state==='Spento'&&(mode==='off'||z.state.startsWith('Attesa conferma spegnimento')));
    }
    if(a.vmc?.changes!=null)el(box,'small',fmt(a.vmc.changes)+' ACH · '+(a.vmc.ac_period||'VMC')+(a.vmc.ac_goal!=null?' · Effettivo '+fmt(a.vmc.ac_goal)+' °C':''));
-   el(box,'footer',online(z)?z.state:'Dati non disponibili');
+   let feedback=online(z)?z.state:'Dati non disponibili';
+   if(local(z)){
+    if(profile.state==='Spento'){
+     feedback=mode==='off'?'Spegnimento confermato':'Split ancora acceso · '+(z.state==='Spento'?'attesa aggiornamento':z.state);
+    }else if(['Caldo','Freddo'].includes(profile.state)){
+     if(z.state==='In fascia')feedback='Obiettivo già in fascia · split in attesa';
+     else if(z.state==='Cambio stagione')feedback='Cambio modalità · attesa arresto e riavvio';
+     else if(z.state==='Vincolo unità esterna')feedback='Cambio sospeso · verifica l’altro split '+(a.group||'');
+    }
+   }
+   const foot=el(box,'footer',feedback);
+   foot.setAttribute('role','status');
+   if(local(z)&&((profile.state==='Spento'&&mode!=='off')||a.wait_seconds))foot.style.color='var(--amber)';
    button(box,'Dettagli zona',()=>this.more(z.entity_id));
   }
   if(!zones.length)el(main,'p','Aggiungi una zona per ciascuno split nelle impostazioni di Clima Smart.');

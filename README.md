@@ -54,3 +54,6 @@ Esegui `node tests/card.test.cjs` e `node tests/theme.test.cjs` per simulare sei
 
 ## Telemetria · 1.2.0
 Con Clima Smart 0.5.0 la card visualizza anche la temperatura esterna, la previsione oraria e la variazione passiva stimata in °C/h, se disponibili. La velocità grafica segue il livello impostato da Mute a Strong, senza pretendere di misurare i giri reali. Con Auto la velocità è indicativa. Il dato del compressore richiede un sensore binario dedicato associato nelle opzioni della zona. In assenza del sensore compare «n.d.» anche quando è noto lo stato di riscaldamento. La voce «Senza gruppo» indica che non è stato registrato un gruppo esterno.
+
+## 1.3.1 · Conferma dei comandi
+Aggiorna anche Clima Smart alla 0.6.1. La modalità in alto è quella dello split. Il selettore modifica il profilo di regolazione. Se lo split resta acceso dopo la richiesta di arresto, la scheda evidenzia lo stato e permette di riprovare. Il regolatore attende 30 secondi prima di ripetere una richiesta non confermata. I cambi di modalità e i riavvii possono mostrare il tempo residuo in minuti e secondi.
