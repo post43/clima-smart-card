@@ -2,6 +2,18 @@
 
 Scheda Lovelace per [Clima Smart](https://github.com/post43/ha-clima-smart) dalla 0.4.0. Si aggiorna separatamente dall'integrazione. La regolazione, l'apprendimento e la priorità VMC rimangono nel componente Home Assistant.
 
+## Termostato per ambiente · Clima Smart 0.7.0 e Card 1.5.0
+
+Nella scheda della zona apri **Termostato**. Imposta i limiti prima di scegliere la regolazione. Tocca i gradi per aprire il controllo di Home Assistant. Serve una zona locale abilitata. Con VMC Smart al comando usa la card VMC. Quando rilasci esplicitamente lo split dalla VMC, Clima Smart riprende la propria configurazione.
+
+- **Standard** conserva le regole precedenti e disattiva il nuovo termostato.
+- **Termostato stagionale** usa il limite pertinente alla stagione.
+- **Auto caldo/freddo** sceglie in base alla temperatura. Con limiti 21–26 °C e isteresi 0,5 °C avvia a 20,5 °C o meno oppure a 26,5 °C o più. Si ferma al rientro a 21 o 26 °C. Prima di invertire il ciclo attende almeno dieci minuti dallo spegnimento osservato. Auto split resta il comando nativo del dispositivo.
+
+Con i due termostati, nei profili Automatica e Programmata con orario collegato, fuori fascia valgono le soglie ridotte (inizialmente 19–29 °C, estese se necessario). Lo split può quindi accendersi anche fuori orario. La presenza, le finestre, le protezioni di potenza e l’anticipo appreso continuano a intervenire. Il profilo Eco amplia di 2 °C per lato i limiti ordinari. I comandi espliciti, Manuale e Spento hanno precedenza. Nei profili termostatici i tasti + e − modificano il limite indicato, anche dopo un riavvio.
+
+Assegna lo stesso gruppo alle unità dello stesso dual e lascia vuoto il gruppo dei mono. Un secondo split in modalità incompatibile blocca l’avvio. Se il gruppo ha una sola zona, i nuovi termostati attendono la configurazione della seconda. Mantieni attiva la zona Clima Smart collegata alla VMC per il coordinamento.
+
 ## Modalità reale e comandi · 1.4.0
 
 Il badge mostra lo stato dell’entità climate. Se manca hvac_action, la ventola ruota anche quando la stima indica mantenimento o attesa. Il movimento lento indica solo che lo split è acceso. Se lo split comunica direttamente il riposo, la ventola si ferma. Disattiva **Mostra attività stimata** nell’editor o imposta `show_estimate: false` per vedere solo le informazioni dichiarate. Il setpoint dello split è distinto dall’obiettivo locale.
