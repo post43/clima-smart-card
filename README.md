@@ -104,3 +104,7 @@ Con Clima Smart 0.5.0 la card visualizza anche la temperatura esterna, la previs
 
 ## 1.3.1 · Conferma dei comandi
 Aggiorna anche Clima Smart alla 0.6.1. La modalità in alto è quella dello split. Il selettore modifica il profilo di regolazione. Se lo split resta acceso dopo la richiesta di arresto, la scheda evidenzia lo stato e permette di riprovare. Il regolatore attende 30 secondi prima di ripetere una richiesta non confermata. I cambi di modalità e i riavvii possono mostrare il tempo residuo in minuti e secondi.
+
+## 1.9.0 · Comfort e abitudini
+
+Con Clima Smart 1.1.0 espandi **Comfort e abitudini** nella zona. Trovi Humidex, frequenza delle presenze osservate e stato dell'apprendimento delle temperature. Configura le funzioni nelle opzioni della singola zona in Home Assistant. Il pannello è informativo. **Applica abitudine** resta un comando esplicito nelle zone gestite localmente.
