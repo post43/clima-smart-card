@@ -18,6 +18,13 @@ button:disabled,select:disabled{opacity:.42;cursor:default}button:enabled:hover,
 small,footer,summary{font-size:12px;color:var(--dim);overflow-wrap:anywhere}footer{margin-top:auto;line-height:1.55}
 .tag{border-radius:20px;padding:5px 9px;font-size:12px;background:#ffffff0b}
 .heat{background:#ffad6414;color:var(--amber)}.cool{background:#74c6ff14;color:var(--sky)}.vmc,.eco{background:#50e5cb10;color:var(--mint)}
+.comfort-panel{border:1px solid var(--line);border-radius:15px;padding:10px;display:grid;gap:8px;margin:9px 0}
+.comfort-panel select,.comfort-open{width:100%;max-width:100%;white-space:normal}
+.comfort-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.comfort-pair button{display:grid;gap:4px;padding:9px 3px;white-space:normal}
+.comfort-pair strong{font-size:17px;font-weight:550}
+.comfort-pair button:first-child strong{color:var(--amber)}
+.comfort-pair button:last-child strong{color:var(--sky)}
 .adjust button{font-size:21px;min-width:42px;padding:5px}.adjust strong{font-size:16px}
 nav{margin:8px 0 17px}nav button{flex:1}nav button:nth-child(2){color:var(--mint)}nav button:last-child{color:#ffa69c}details{margin-top:16px}summary{cursor:pointer;font-size:14px}a{display:inline-block;text-decoration:none}
 .msg{font-size:13px;overflow-wrap:anywhere;margin-bottom:8px;color:var(--mint)}.missing{margin:12px 0;overflow-wrap:anywhere}
@@ -270,9 +277,9 @@ class ClimaSmart extends HTMLElement {
    }
    const num=states[a.target_entity],profile=states[a.profile_entity],value=Number(num?.state);
    if(online(z)&&mode!=='off'&&device.attributes.temperature!=null)el(box,'small','Setpoint split · '+fmt(device.attributes.temperature)+' °C');
-   const adjust=row(box);el(adjust,'small',vmc?'Obiettivo VMC':'Obiettivo');
+   const adjust=row(box);el(adjust,'small',vmc?'Obiettivo VMC':a.virtual?(a.reduced?'Ridotta':'Comfort')+(a.season==='heat'?' · caldo':' · freddo'):'Obiettivo');
    const group=el(adjust,'div',null,'adjust');
-   const can=!a.away_eco&&online(z)&&a.enabled&&valid(num)&&Number.isFinite(value)&&(vmc||(local(z)&&profile.state!=='Spento'&&!['fan_only','dry','heat_cool'].includes(mode)));
+   const can=!(a.virtual&&profile?.state==="Eco")&&!a.away_eco&&online(z)&&a.enabled&&valid(num)&&Number.isFinite(value)&&(vmc||(local(z)&&profile.state!=='Spento'&&!['fan_only','dry','heat_cool'].includes(mode)));
    const step=Number(num?.attributes.step)||1;
    const shift=sign=>{const next=value+step*sign;const b=button(group,sign>0?'+':'−',()=>this.send('number',[a.target_entity],next),!can||next<(num?.attributes.min??16)||next>(num?.attributes.max??30));b.setAttribute('aria-label',(sign>0?'Aumenta ':'Riduci ')+a.room)};
    shift(-1);el(group,'strong',fmt(valid(num)?value:a.goal)+' °C');shift(1);
@@ -288,6 +295,44 @@ class ClimaSmart extends HTMLElement {
     }
     select.onchange=()=>this.send('select',[a.profile_entity],select.value);
     if(device.attributes.hvac_modes?.includes('off'))button(controls,profile.state==='Spento'&&mode!=='off'?(z.state.startsWith('Attesa conferma spegnimento')?'Arresto…':'Riprova stop'):'Spegni',()=>this.send('select',[a.profile_entity],'Spento'),profile.state==='Spento'&&(mode==='off'||z.state.startsWith('Attesa conferma spegnimento')));
+   }
+   if(local(z)&&a.comfort_entities?.regulation&&a.comfort){
+    const ids=a.comfort_entities,c=a.comfort,reg=states[ids.regulation];
+    this.panels??=new Set();
+    const expanded=this.panels.has(a.split);
+    const toggle=button(box,(expanded?'− ':'+ ')+'Termostato · '+c.regulation,()=>{
+     if(expanded)this.panels.delete(a.split);else this.panels.add(a.split);
+     this.key=null;this.render();
+    });
+    toggle.className='comfort-open';toggle.setAttribute('aria-expanded',String(expanded));
+    if(a.virtual&&a.comfort_range&&c.regulation==='Auto caldo/freddo')
+      el(box,'small',(a.reduced?'Ridotta':'Comfort')+' · '+a.comfort_range.map(fmt).join(' – ')+' °C');
+    if(expanded){
+     const panel=el(box,'div',null,'comfort-panel'),pick=el(panel,'select');
+     pick.setAttribute('aria-label','Regolazione '+a.room);pick.disabled=!!this.busy||!valid(reg);
+     for(const opt of reg?.attributes?.options||[]){
+      const option=el(pick,'option',opt);option.selected=c.regulation===opt;
+     }
+     pick.onchange=()=>{
+      if(pick.value!=='Standard'&&!window.confirm('Attivare '+pick.value+' in '+a.room+'? Con un orario configurato la zona può avviarsi anche fuori fascia ai limiti ridotti.')){
+       pick.value=c.regulation;return;
+      }
+      return this.send('select',[ids.regulation],pick.value);
+     };
+     for(const [caption,k1,k2] of [['Comfort','heat_min','cool_max'],['Ridotta fuori orario','night_heat','night_cool']]){
+      el(panel,'small',caption);
+      const pair=el(panel,'div',null,'comfort-pair');
+      for(const k of [k1,k2]){
+       const edit=button(pair,'',()=>this.more(ids[k]),!valid(states[ids[k]]));
+       el(edit,'small',k===k1?'Caldo':'Freddo');el(edit,'strong',fmt(c[k])+' °C');
+       edit.setAttribute('aria-label',caption+' '+(k===k1?'caldo ':'freddo ')+a.room);
+      }
+     }
+     button(panel,'Isteresi · '+fmt(c.band)+' °C',()=>this.more(ids.band),!valid(states[ids.band]));
+     el(panel,'small',c.regulation==='Standard'?'Regolazione precedente. I limiti qui sopra si applicano ai termostati.':
+       !a.virtual?'Seleziona un profilo automatico per usare il termostato.':
+       c.regulation==='Auto caldo/freddo'?'Arresto al rientro nel comfort. Inversione dopo almeno 10 min.':'La stagione stabilisce se usare caldo o freddo.');
+    }
    }
    if(local(z)&&mode==='off'&&profile.state!=='Spento')el(box,'small','Split spento · temperatura per la prossima richiesta');
    if(local(z)&&profile.state==='Manuale')el(box,'small','Comandi manuali · regolazione locale sospesa');
