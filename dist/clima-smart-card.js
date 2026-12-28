@@ -27,6 +27,10 @@ small,footer,summary{font-size:12px;color:var(--dim);overflow-wrap:anywhere}foot
 .twin-days strong{font-size:clamp(13px,4cqw,17px)}
 .twin-days div:last-child{color:var(--mint)}
 .twin small{line-height:1.45;overflow-wrap:anywhere}
+.energy-box{display:grid;gap:8px;margin:10px 0;padding:12px;border:1px solid var(--line);border-radius:16px}
+.energy-box .row{font-size:13px}.energy-box small{line-height:1.45;overflow-wrap:anywhere}
+.energy-bar{height:7px;border-radius:6px;overflow:hidden;background:#899bab30}
+.energy-bar span{display:block;height:100%;background:var(--mint);transition:width .5s}
 .comfort-panel{border:1px solid var(--line);border-radius:15px;padding:10px;display:grid;gap:8px;margin:9px 0}
 .comfort-panel select,.comfort-open{width:100%;max-width:100%;white-space:normal}
 .comfort-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
@@ -248,6 +252,37 @@ class ClimaSmart extends HTMLElement {
   const local=z=>online(z)&&z.attributes.owner==='Clima Smart'&&z.attributes.enabled&&valid(states[z.attributes.profile_entity]);
   const active=zones.filter(z=>online(z)&&states[z.attributes.split].state!=='off').length;
   el(top,'p',zones.length+' zone · '+active+' accese · '+zones.filter(z=>!online(z)).length+' non disponibili');
+  if(zones.some(z=>z.attributes.energy_manager!==undefined)){
+   const managed=zones.map(z=>z.attributes).filter(a=>a.manager);
+   const energyButton=button(top,'Energy Manager · '+managed.length+'/'+zones.length+' zone',()=>{
+    this.showEnergy=!this.showEnergy;this.key=null;this.render();
+   });
+   energyButton.setAttribute('aria-expanded',String(!!this.showEnergy));
+   if(this.showEnergy){
+    const panel=el(top,'div',null,'energy-box'),seen=new Set();
+    if(!managed.length)el(panel,'small','Attiva Energy Manager in Configura per ogni zona da includere.');
+    else el(panel,'small','Intervallo fra avvii · '+managed[0].manager.gap+' s');
+    for(const a of managed){
+     const m=a.manager;
+     if(!m.limit||seen.has(m.meter))continue;
+     seen.add(m.meter);
+     const title=row(panel);
+     el(title,'strong',m.meter);el(title,'span',a.power==null?'Misuratore assente':m.available==null?'Misura non aggiornata':fmt(a.power)+' / '+fmt(m.limit)+' W');
+     if(m.available!=null){
+      const fill=el(el(panel,'div',null,'energy-bar'),'span');
+      fill.style.width=Math.max(0,Math.min(100,100*(1-m.available/m.limit)))+'%';
+      if(m.available<=0)fill.style.background='var(--amber)';
+      el(panel,'small','Disponibili '+fmt(Math.max(0,m.available))+' W · margine '+fmt(m.reserve)+' W · prenotati '+fmt(m.held)+' W');
+     }
+    }
+    if(managed.length&&!seen.size)el(panel,'small','Solo scaglionamento · nessun limite in watt configurato');
+    for(const a of managed.sort((a,b)=>(a.manager.queue??999)-(b.manager.queue??999)||a.priority-b.priority)){
+     const line=row(panel);el(line,'strong',a.room+' · '+(a.owner==='VMC Smart'?'VMC':'P'+a.priority));
+     el(line,'span',a.manager.reason);
+     if(seen.size&&!a.manager.limit)el(panel,'small','Solo scaglionamento per '+a.room);
+    }
+   }
+  }
   if(this.h.user?.is_admin){
    if(!this.tracePanel)this.tracePanel=el(top,'div',null,'trace');else top.append(this.tracePanel);
    if(!this.traceId)this.drawTrace();
