@@ -1,0 +1,20 @@
+name: Release 1.5.0
+on:
+  push:
+    branches: ['release/comfort-1.5.0']
+    paths: ['.github/workflows/comfort-once.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'post43/clima-smart-card' && github.event.before == '7e715ee4484e6c7d5493e5745570e9f78e5fca5d'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/post43/clima-smart-card/contents/dist/clima-smart-card.js?ref=7e715ee4484e6c7d5493e5745570e9f78e5fca5d --jq .content | base64 -d > clima-smart-card.js
+          test -s clima-smart-card.js
+          node --check clima-smart-card.js
+          gh release create v1.5.0 clima-smart-card.js --repo post43/clima-smart-card --target 7e715ee4484e6c7d5493e5745570e9f78e5fca5d --title "Clima Smart Card 1.5.0" --notes "Termostato stagionale e Auto caldo/freddo per ambiente. Clima Smart 0.7.0 e Card 1.5.0. Standard predefinito. Soglie ridotte fuori orario, isteresi, protezione inversione, gruppi dual e priorità VMC. Verificare le soglie prima di attivare."
