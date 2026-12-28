@@ -108,3 +108,12 @@ Aggiorna anche Clima Smart alla 0.6.1. La modalità in alto è quella dello spli
 ## 1.9.0 · Comfort e abitudini
 
 Con Clima Smart 1.1.0 espandi **Comfort e abitudini** nella zona. Trovi Humidex, frequenza delle presenze osservate e stato dell'apprendimento delle temperature. Configura le funzioni nelle opzioni della singola zona in Home Assistant. Il pannello è informativo. **Applica abitudine** resta un comando esplicito nelle zone gestite localmente.
+
+
+## Opzioni split per profilo · 1.10.0
+
+Con Clima Smart 1.2.0 e Clima Smart Card 1.10.0 apri la zona e scegli **Opzioni split per profilo** come amministratore. Ogni split ha impostazioni proprie per Automatica, Programmata, Presenza, Comfort, Eco, Boost, Caldo e Freddo. La scelta del profilo in questa finestra serve solo per modificarlo.
+
+Ventola, alette verticali e orizzontali, preset e opzioni come Health dipendono dalle entità disponibili in Home Assistant per quel dispositivo. **Non modificare** lascia il valore attuale, anche se proviene dal profilo precedente. Evita preset che cambiano la temperatura se vuoi preservare il setpoint.
+
+Il salvataggio non invia comandi diretti. Durante la regolazione in caldo o freddo, il gestore attivo invia al massimo una modifica per ciclo dopo la stabilizzazione del setpoint. Le impostazioni già inviate non vengono forzate a ogni lettura. VMC Smart mantiene la priorità quando controlla lo split. Nessun aggiornamento del firmware è richiesto.
