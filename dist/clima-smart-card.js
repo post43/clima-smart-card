@@ -7,6 +7,9 @@ const css=`
 *{box-sizing:border-box}
 ha-card{display:block;background:radial-gradient(ellipse at 12% 9%,#193345,transparent 58%),linear-gradient(145deg,#111e30,#0b1421);color:var(--ink);border:1px solid #33475b;border-radius:22px;overflow:hidden;font:14px/1.35 var(--primary-font-family,system-ui);font-variant-numeric:tabular-nums;box-shadow:0 12px 30px #04132721}
 main,header{padding:clamp(12px,4cqw,25px)}
+.trace{margin:10px 0;display:grid;gap:8px}.trace-log{max-height:300px;overflow:auto;overscroll-behavior:contain}
+.trace-log div{padding:9px 3px;border-top:1px solid var(--line);font-size:13px;overflow-wrap:anywhere}
+.trace-log strong{color:var(--mint)}.trace-log .alert strong{color:var(--amber)}
 header{padding-bottom:0}header p{margin:8px 0 0;color:var(--dim)}header strong{color:var(--mint)}
 h2,h3,p{margin:0}h2{font-size:clamp(18px,4cqw,24px);font-weight:600;letter-spacing:-.4px}h3{font-size:17px;font-weight:600;overflow-wrap:anywhere;max-width:100%}
 .row,nav,.adjust{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.row{justify-content:space-between}
@@ -111,7 +114,57 @@ class ClimaSmart extends HTMLElement {
   this.scheme?.addEventListener?.('change',this.themeChange);
   this.themeChange();
  }
- disconnectedCallback(){this.scheme?.removeEventListener?.('change',this.themeChange)}
+ closeTrace(){
+  this.traceId=null;this.traceData=null;this.traceError=null;this.tracePending=false;
+  this.unsubscribe?.();this.unsubscribe=null;this.key=null;
+ }
+ async openTrace(){
+  const id=this.traceId={};this.drawTrace();
+  try{
+   const unsub=await this.h.connection.subscribeMessage(data=>{
+    if(this.traceId===id){this.traceData=data;this.drawTrace()}
+   },{type:'clima_smart/trace'});
+   if(this.traceId===id)this.unsubscribe=unsub;else unsub();
+  }catch(e){if(this.traceId===id){this.traceError='Verifica Clima Smart 0.8.0 e i permessi amministratore.';this.drawTrace()}}
+ }
+ async toggleTrace(){
+  const id=this.traceId;
+  if(!id||!this.traceData||this.tracePending)return;
+  const enabled=!this.traceData.enabled;
+  if(!enabled&&!window.confirm('Disattivare la diagnostica e cancellare lo storico di tutte le zone?'))return;
+  this.tracePending=true;this.traceError=null;this.drawTrace();
+  try{
+   const data=await this.h.callWS({type:'clima_smart/trace_set',enabled});
+   if(id===this.traceId)this.traceData=data;
+  }catch(e){if(id===this.traceId)this.traceError='Operazione non riuscita. Riprova.'}
+  finally{if(id===this.traceId){this.tracePending=false;this.drawTrace()}}
+ }
+ drawTrace(){
+  const panel=this.tracePanel;if(!panel)return;
+  const offset=this.traceList?.scrollTop||0;
+  panel.replaceChildren();this.traceList=null;
+  const add=(parent,tag,text)=>{const x=document.createElement(tag);if(text!=null)x.textContent=text;parent.append(x);return x};
+  const b=add(panel,'button',this.traceId?'Chiudi diagnostica':'Diagnostica');
+  b.setAttribute('aria-expanded',String(!!this.traceId));
+  b.onclick=()=>{if(this.traceId){this.closeTrace();this.drawTrace()}else return this.openTrace()};
+  if(!this.traceId)return;
+  if(this.traceError)add(panel,'small',this.traceError);
+  const data=this.traceData;
+  if(!data){if(!this.traceError)add(panel,'small','Caricamento…');return}
+  const sw=add(panel,'button',data.enabled?'Diagnostica sede · ON':'Diagnostica sede · OFF');
+  sw.setAttribute('aria-pressed',String(data.enabled));sw.disabled=this.tracePending;
+  sw.onclick=()=>this.toggleTrace();
+  add(panel,'small',data.enabled?'Ultimi '+data.events.length+' eventi su 200 · in RAM. Chiudendo il pannello la raccolta continua.':'Raccolta ferma. Attiva per monitorare tutte le zone fino al riavvio.');
+  if(!data.enabled)return;
+  const list=this.traceList=add(panel,'div');list.className='trace-log';
+  for(const [stamp,room,source,detail] of data.events){
+   const line=add(list,'div');if(source==='Anomalia')line.className='alert';
+   add(line,'strong',new Date(stamp*1000).toLocaleTimeString('it-IT')+' · '+room+' · '+source);
+   add(line,'div',detail);
+  }
+  list.scrollTop=offset;
+ }
+ disconnectedCallback(){this.closeTrace();this.scheme?.removeEventListener?.('change',this.themeChange)}
  constructor(){super();this.attachShadow({mode:'open'})}
  setConfig(config){this.conf=config;this.key=null;if(this.h)this.render()}
  getCardSize(){return 3+4*(this.count||1)}
@@ -167,7 +220,7 @@ class ClimaSmart extends HTMLElement {
   };
   const standby=z=>activity(z)==='idle'&&valid(z)&&valid(states[z.attributes.split])&&states[z.attributes.split].state!=='off'&&
     !['idle','off'].includes(states[z.attributes.split].attributes.hvac_action??z.attributes.hvac_action);
-  const key=JSON.stringify([dark,motion,zones.map(z=>{const a=z.attributes;return [a,z.state,describe(z),standby(z),speed(z),states[a.split]?.state,states[a.split]?.attributes.temperature,states[a.profile_entity]?.state,states[a.target_entity]?.state]}),extra.map(s=>[s.entity_id,s.state,s.attributes.friendly_name])]);
+  const key=JSON.stringify([dark,motion,this.h.user?.is_admin,zones.map(z=>{const a=z.attributes;return [a,z.state,describe(z),standby(z),speed(z),states[a.split]?.state,states[a.split]?.attributes.temperature,states[a.profile_entity]?.state,states[a.target_entity]?.state]}),extra.map(s=>[s.entity_id,s.state,s.attributes.friendly_name])]);
   if(key===this.key)return;
   this.key=key;this.count=zones.length;
   const root=this.shadowRoot,open=root.querySelector('details')?.open;
@@ -189,6 +242,10 @@ class ClimaSmart extends HTMLElement {
   const local=z=>online(z)&&z.attributes.owner==='Clima Smart'&&z.attributes.enabled&&valid(states[z.attributes.profile_entity]);
   const active=zones.filter(z=>online(z)&&states[z.attributes.split].state!=='off').length;
   el(top,'p',zones.length+' zone · '+active+' accese · '+zones.filter(z=>!online(z)).length+' non disponibili');
+  if(this.h.user?.is_admin){
+   if(!this.tracePanel)this.tracePanel=el(top,'div',null,'trace');else top.append(this.tracePanel);
+   if(!this.traceId)this.drawTrace();
+  }else if(this.traceId){this.closeTrace();this.drawTrace()}
   const main=el(card,'main'),eligible=zones.filter(local);
   el(main,'small','Comandi collettivi · '+eligible.length+(eligible.length===1?' zona locale abilitata su ':' zone locali abilitate su ')+zones.length);
   const nav=el(main,'nav');
