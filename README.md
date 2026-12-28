@@ -2,6 +2,14 @@
 
 Scheda Lovelace per [Clima Smart](https://github.com/post43/ha-clima-smart) dalla 0.4.0. Si aggiorna separatamente dall'integrazione. La regolazione, l'apprendimento e la priorità VMC rimangono nel componente Home Assistant.
 
+## Diagnostica della sede
+
+Clima Smart 0.8.0 raccoglie gli eventi in RAM. In Clima Smart Card 1.6.0 apri **Diagnostica** in alto con un account amministratore e attiva **Diagnostica sede**. Il comando è generale e parte spento a ogni riavvio. Chiudendo il pannello interrompi la visualizzazione in diretta. Portando l’interruttore su OFF, dopo conferma, interrompi la raccolta e cancelli gli eventi di tutte le zone. Anche il riavvio e la rimozione dell’ultima zona svuotano lo storico.
+
+Il registro conserva gli ultimi 200 eventi complessivi, con i più recenti in alto. Mostra le richieste di comando locali e, con VMC Smart 3.15.0, quelle della VMC. Separa i tentativi dai cambi di stato osservati. Riporta le variazioni di modalità, obiettivo, temperatura, attività e stato della regolazione. Usa le entità disponibili per potenza, energia, compressore e dati TCL del dispositivo. Nessun sondaggio cloud aggiuntivo. Uno stato riportato dal cloud non dimostra l’avvio fisico del compressore.
+
+Le segnalazioni evidenziano passaggi da spento ad acceso nello stesso gruppo entro 5 secondi, oppure tre avvii a intervalli simili da 5 minuti a 2 ore con tolleranza di 60 secondi. Sono indizi e non modificano la regolazione. L’orario è quello del browser.
+
 ## Termostato per ambiente · Clima Smart 0.7.0 e Card 1.5.0
 
 Nella scheda della zona apri **Termostato**. Imposta i limiti prima di scegliere la regolazione. Tocca i gradi per aprire il controllo di Home Assistant. Serve una zona locale abilitata. Con VMC Smart al comando usa la card VMC. Quando rilasci esplicitamente lo split dalla VMC, Clima Smart riprende la propria configurazione.
