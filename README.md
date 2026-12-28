@@ -2,6 +2,16 @@
 
 Scheda Lovelace per [Clima Smart](https://github.com/post43/ha-clima-smart) dalla 0.4.0. Si aggiorna separatamente dall'integrazione. La regolazione, l'apprendimento e la priorità VMC rimangono nel componente Home Assistant.
 
+## Gemello termico · Clima Smart 0.9.0 e Card 1.7.0
+
+Apri **Gemello termico** sulla scheda di un ambiente. Il modello elabora dati locali ed è attivo per impostazione predefinita. Puoi disattivarlo in Configura per la singola zona. Non invia comandi, non modifica l’anticipo esistente e non richiede chiamate meteo aggiuntive.
+
+- La stima a 30 e 60 minuti simula lo split spento. Utilizza la mediana delle variazioni in intervalli simili fra gli ultimi 48 periodi di mezz’ora, con almeno tre esempi. Con meteo disponibile può usare anche la dispersione appresa. Configura facoltativamente una sonda in °C di una stanza adiacente per confrontare condizioni simili. Il gruppo dual indica la macchina condivisa, non la vicinanza fisica.
+- L’errore medio assoluto confronta le previsioni a 30 minuti con le temperature successive, solo a split rimasto spento. Appare da tre verifiche, sulle ultime 24. Le osservazioni interrotte, le finestre aperte rilevate e le variazioni superiori a 3 °C in mezz’ora interrompono la verifica. La proiezione a 60 minuti è meno certa.
+- Caldo e freddo usano separatamente le velocità mediane già apprese. Con un misuratore di potenza dedicato al singolo split si può leggere anche la variazione osservata per kWh durante intervalli di 15 minuti. Il dato dipende dal locale e dalle condizioni di utilizzo e non misura il COP.
+- Se il prossimo ingresso in fascia è entro un’ora e sono disponibili programma, anticipo abilitato, modello e condizioni di presenza, la card può mostrare un avvio teorico per raggiungere il comfort. Si tratta di una simulazione. La regolazione effettiva continua a rispettare VMC Smart, modalità, potenza, priorità e protezioni.
+- Disattivando il gemello si sospendono le nuove osservazioni dedicate e si nasconde il pannello. Gli aggregati restano nella memoria locale persistente di Clima Smart. La diagnostica volatile resta separata e opzionale.
+
 ## Diagnostica della sede
 
 Clima Smart 0.8.0 raccoglie gli eventi in RAM. In Clima Smart Card 1.6.0 apri **Diagnostica** in alto con un account amministratore e attiva **Diagnostica sede**. Il comando è generale e parte spento a ogni riavvio. Chiudendo il pannello interrompi la visualizzazione in diretta. Portando l’interruttore su OFF, dopo conferma, interrompi la raccolta e cancelli gli eventi di tutte le zone. Anche il riavvio e la rimozione dell’ultima zona svuotano lo storico.
