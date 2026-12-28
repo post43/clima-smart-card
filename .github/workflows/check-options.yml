@@ -1,0 +1,25 @@
+name: Test profili split
+on:
+  push:
+    branches: ['test/options-99ae616']
+    paths: ['.github/workflows/check-options.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    if: github.event.before == '99ae6165ad78c78e4afef6a1682c0de06b1ef055'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 99ae6165ad78c78e4afef6a1682c0de06b1ef055
+          persist-credentials: false
+      - name: Test
+        run: |
+          node --check dist/clima-smart-card.js
+          for t in tests/*.cjs; do node "$t"; done
+          for file in options.test.html ; do
+            google-chrome --headless --disable-gpu --no-sandbox --virtual-time-budget=2000 --dump-dom "file://$PWD/$file" > check.html
+            head -c 900 check.html
+            grep -Eq '<body>(OPTIONS_OK|VMC_PROFILE_OK)' check.html
+          done
