@@ -1,0 +1,33 @@
+<!doctype html><meta charset="utf-8"><script src="dist/clima-smart-card.js"></script><body><script>
+(async()=>{
+ const card=document.createElement("clima-smart-card"),calls=[],states={};
+ document.body.append(card);
+ card.setConfig({prefix:"ambulatorio_vmc"});
+ const cfg={domain:"clima_smart",entry_id:"test",split:"climate.s0",revision:3,profiles:{"Comfort":"Base",eco:"Eco"},active:"eco",values:{},fields:{"switch.health":{label:"Health",choices:["on","off"]},swing_mode:{label:"Alette",choices:["auto","low"]}}};
+const add=(entity_id,state,attributes={})=>states[entity_id]={entity_id,state,attributes};
+    for(let i=0;i<6;i++){
+      add('climate.s'+i,i===5?'unavailable':'heat',{hvac_modes:['off','heat','cool']});
+      add('select.p'+i,'Automatica',{options:['Automatica','Eco','Caldo','Freddo','Spento']});
+      add('number.t'+i,'21',{step:1,min:16,max:30});
+      add('sensor.z'+i,'Regolazione',{clima_smart:true,split:'climate.s'+i,room:['Ambulatorio','Reception','Ufficio','Sala riunioni','Segreteria','Studio'][i],temperature:19+i/2,humidity:51,owner:i?'Clima Smart':'VMC Smart',priority:i+1,enabled:i!==4,target_entity:'number.t'+i,profile_entity:'select.p'+i,group:i<4?'Dual '+Math.floor(1+i/2):'',vmc:i?{}:{changes:15,ac_period:'Comfort'}});
+    }
+    add('climate.altro','off');
+    
+ states["sensor.z0"].attributes.split_options=cfg;
+card.hass={states,user:{is_admin:true},callService:async(...a)=>calls.push(a)};
+ const root=card.shadowRoot;
+ root.querySelector('[data-tab="6"]')?.click();
+ const b=[...root.querySelectorAll("button")].find(x=>x.textContent==="Opzioni split per profilo");
+ if(!b||b.hidden)throw Error("missing options");
+ b.click();
+ const dlg=[...document.body.children].find(x=>x.shadowRoot?.querySelector("dialog"))?.shadowRoot.querySelector("dialog");
+ if(!dlg?.open)throw Error("dialog");
+ dlg.querySelector("input")?.click();
+ dlg.querySelector('[title="switch.health"]').value="on";
+ dlg.querySelector("footer button:last-child").click();
+ await Promise.resolve();
+ const [domain,service,data]=calls[0];
+ if(calls.length!==1||domain!==cfg.domain||service!=="split_options"||data.profile!=="eco"||JSON.stringify(data.options)!=='{"switch.health":"on"}')throw Error(JSON.stringify(calls));
+ document.body.textContent="OPTIONS_OK";
+})().catch(err=>document.body.textContent=String(err.stack||err));
+</script>
