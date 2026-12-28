@@ -2,6 +2,17 @@
 
 Scheda Lovelace per [Clima Smart](https://github.com/post43/ha-clima-smart) dalla 0.4.0. Si aggiorna separatamente dall'integrazione. La regolazione, l'apprendimento e la priorità VMC rimangono nel componente Home Assistant.
 
+## Energy Manager · Clima Smart 1.0.0 e Card 1.8.0
+
+Dopo l’aggiornamento la coda avanzata è disattivata. In **Impostazioni → Dispositivi e servizi → Clima Smart → Configura** abilita Energy Manager per ciascuna zona da includere, compresa quella coordinata con la VMC. Mantieni attivi i comandi locali per le zone gestite. Puoi escludere una zona togliendo la spunta. Le regole di potenza già configurate rimangono valide.
+
+- **Coda**. Fra le richieste automatiche compatibili viene autorizzato un solo avvio per volta. VMC Smart ha precedenza. Seguono le priorità numeriche (1 è la massima) e, a parità, la distanza dalla temperatura desiderata. I dual devono avere lo stesso gruppo, i mono il campo vuoto. La VMC conserva il controllo esclusivo finché non lo rilascia.
+- **Intervallo**. Sono previsti 60 secondi fra le partenze, regolabili da 30 a 600. Vale l’intervallo più lungo delle zone partecipanti. Anche un passaggio da spento ad acceso rilevato sul dispositivo fa ripartire l’attesa. I comandi diretti di avvio rispettano potenza e intervallo. Gli arresti espliciti restano immediati.
+- **Senza misuratore**. Lascia limite e margine a zero per usare solo la coda. Per gestire i watt associa lo stesso sensore della potenza totale in W o kW, limite e margine a ogni zona del sito. Indica per ciascuno split la potenza elettrica prevista, evitando di duplicare il consumo del dual. Con limiti diversi si usano il limite più basso e il margine più alto per quel contatore.
+- **Disponibilità**. Dal limite si sottraggono potenza misurata, margine e potenza prenotata dagli avvii. La prenotazione dura fino a una lettura riportata almeno 15 secondi dopo la partenza, per un massimo di 180 secondi. Se il limite è configurato ma il dato manca o è fermo da oltre cinque minuti, gli avvii gestiti da spento vengono rinviati. La frequenza e l’attendibilità del sensore influiscono sul risultato.
+- **Riduzione carico**. Sopra il limite si richiede l’arresto delle zone automatiche locali meno prioritarie, rispettando i tempi di protezione. Dopo l’arresto per eccesso si attende almeno cinque minuti per riavviare la zona. La VMC riceve indicazioni per rinviare nuovi avvii. Clima Smart non forza lo spegnimento dell’ambulatorio controllato dalla VMC.
+- **Card**. Apri Energy Manager sotto il riepilogo della sede per vedere le zone partecipanti, la coda e il motivo delle attese. Il controllo è software, non garantisce un tetto istantaneo e non governa i comandi esterni delle app dei produttori.
+
 ## Gemello termico · Clima Smart 0.9.0 e Card 1.7.0
 
 Apri **Gemello termico** sulla scheda di un ambiente. Il modello elabora dati locali ed è attivo per impostazione predefinita. Puoi disattivarlo in Configura per la singola zona. Non invia comandi, non modifica l’anticipo esistente e non richiede chiamate meteo aggiuntive.
