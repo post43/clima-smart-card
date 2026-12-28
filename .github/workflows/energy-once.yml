@@ -1,0 +1,20 @@
+name: Release 1.8.0
+on:
+  push:
+    branches: ['release/energy-1.8.0']
+    paths: ['.github/workflows/energy-once.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'post43/clima-smart-card' && github.event.before == '3951b379db8e0d1db15a2838ed8f518be8ea2c16'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/post43/clima-smart-card/contents/dist/clima-smart-card.js?ref=3951b379db8e0d1db15a2838ed8f518be8ea2c16 --jq .content | base64 -d > clima-smart-card.js
+          test -s clima-smart-card.js
+          node --check clima-smart-card.js
+          gh release create v1.8.0 clima-smart-card.js --repo post43/clima-smart-card --target 3951b379db8e0d1db15a2838ed8f518be8ea2c16 --title "Clima Smart Card 1.8.0" --notes "Energy Manager • Clima Smart 1.0.0 e Card 1.8.0. Abilitazione per zona in Configura. Avvii scaglionati, precedenza VMC, coda dinamica e margine opzionale con misuratore. Funzione disattivata di default. Aggiornamento manuale da HACS."
