@@ -435,6 +435,23 @@ class ClimaSmart extends HTMLElement {
    if(local(z)&&mode==='off'&&profile.state!=='Spento')el(box,'small','Split spento · temperatura per la prossima richiesta');
    if(local(z)&&profile.state==='Manuale')el(box,'small','Comandi manuali · regolazione locale sospesa');
    if(a.vmc?.changes!=null)el(box,'small',fmt(a.vmc.changes)+' ACH · '+(a.vmc.ac_period||'VMC')+(a.vmc.ac_goal!=null?' · Effettivo '+fmt(a.vmc.ac_goal)+' °C':''));
+   if(a.insights){
+    this.insights??=new Set();
+    const open=this.insights.has(a.split);
+    const toggle=button(box,(open?'− ':'+ ')+'Comfort e abitudini',()=>{
+     if(open)this.insights.delete(a.split);else this.insights.add(a.split);
+     this.key=null;this.render();
+    });
+    toggle.setAttribute('aria-expanded',String(open));toggle.className='comfort-open';
+    if(open){
+     const panel=el(box,'div',null,'twin');
+     const data=a.insights;
+     el(panel,'strong',data.comfort||'Humidex disattivato');
+     el(panel,'div',data.presence);
+     el(panel,'div',data.preferences?'Apprendimento temperature attivo':'Apprendimento temperature disattivato');
+     el(panel,'small',vmc?'Controllo VMC Smart · solo informazioni':'Le stime non modificano i comandi.');
+    }
+   }
    if(a.twin){
     const t=a.twin;
     this.twins??=new Set();
