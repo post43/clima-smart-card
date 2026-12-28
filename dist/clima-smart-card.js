@@ -21,6 +21,12 @@ button:disabled,select:disabled{opacity:.42;cursor:default}button:enabled:hover,
 small,footer,summary{font-size:12px;color:var(--dim);overflow-wrap:anywhere}footer{margin-top:auto;line-height:1.55}
 .tag{border-radius:20px;padding:5px 9px;font-size:12px;background:#ffffff0b}
 .heat{background:#ffad6414;color:var(--amber)}.cool{background:#74c6ff14;color:var(--sky)}.vmc,.eco{background:#50e5cb10;color:var(--mint)}
+.twin{border:1px solid var(--line);border-radius:16px;padding:12px;display:grid;gap:9px}
+.twin-days{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;text-align:center}
+.twin-days div{display:grid;gap:4px;padding:9px 0;background:#74c6ff12;border-radius:10px}
+.twin-days strong{font-size:clamp(13px,4cqw,17px)}
+.twin-days div:last-child{color:var(--mint)}
+.twin small{line-height:1.45;overflow-wrap:anywhere}
 .comfort-panel{border:1px solid var(--line);border-radius:15px;padding:10px;display:grid;gap:8px;margin:9px 0}
 .comfort-panel select,.comfort-open{width:100%;max-width:100%;white-space:normal}
 .comfort-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
@@ -394,6 +400,39 @@ class ClimaSmart extends HTMLElement {
    if(local(z)&&mode==='off'&&profile.state!=='Spento')el(box,'small','Split spento · temperatura per la prossima richiesta');
    if(local(z)&&profile.state==='Manuale')el(box,'small','Comandi manuali · regolazione locale sospesa');
    if(a.vmc?.changes!=null)el(box,'small',fmt(a.vmc.changes)+' ACH · '+(a.vmc.ac_period||'VMC')+(a.vmc.ac_goal!=null?' · Effettivo '+fmt(a.vmc.ac_goal)+' °C':''));
+   if(a.twin){
+    const t=a.twin;
+    this.twins??=new Set();
+    const expanded=this.twins.has(a.split);
+    const tb=button(box,(expanded?'− ':'+ ')+'Gemello termico',()=>{
+     if(expanded)this.twins.delete(a.split);else this.twins.add(a.split);
+     this.key=null;this.render();
+    });
+    tb.setAttribute('aria-expanded',String(expanded));tb.className='comfort-open';
+    if(expanded){
+     const panel=el(box,'div',null,'twin');
+     const time=ts=>new Date(ts*1000).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});
+     el(panel,'strong','Se lo split resta spento');
+     const days=el(panel,'div',null,'twin-days');
+     for(const [title,v] of [['Ora',a.temperature],['+30 min',t.off30],['+60 min',t.off60]]){
+      const slot=el(days,'div');el(slot,'small',title);el(slot,'strong',v==null?'—':fmt(v)+' °C');
+     }
+     if(t.note)el(panel,'small',t.note);
+     if(t.method)el(panel,'small','Stima da '+t.method.replace('+',' e ')+(t.adjacent?' · con sonda adiacente':''));
+     if(t.idle_count!=null)el(panel,'small',t.idle_count+' intervalli a riposo · '+(t.mae!=null?
+      'Errore medio assoluto a 30 min: '+Number(t.mae).toLocaleString('it-IT',{maximumFractionDigits:2})+' °C su '+t.checks+' verifiche':
+      'Verifiche a 30 min: '+t.checks+'/3'));
+     for(const [key,name] of [['heat','Caldo'],['cool','Freddo']]){
+      if(t[key+'_count']==null)continue;
+      const line=row(panel);el(line,'small',name);
+      el(line,'strong',t[key]==null?'Apprendimento '+t[key+'_count']+'/3':fmt(t[key])+' °C/h',key);
+      if(t[key+'_per_kwh']!=null)el(panel,'small',name+' · variazione osservata '+fmt(t[key+'_per_kwh'])+' °C/kWh');
+     }
+     if(t.minutes!=null)el(panel,'small',(t.direction==='heat'?'Riscaldando':'Raffrescando')+' da ora · circa '+t.minutes+' min per '+fmt(t.target)+' °C');
+     if(t.start_at)el(panel,'small','Avvio teorico alle '+time(t.start_at)+' per '+fmt(t.next_goal)+' °C entro le '+time(t.by)+'. Stima, senza comandi.');
+     if(t.short_lead)el(panel,'small','Anticipo disponibile probabilmente insufficiente.');
+    }
+   }
    let feedback=online(z)?z.state:'Dati non disponibili';
    if(local(z)){
     if(profile.state==='Spento'){
